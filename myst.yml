@@ -5,6 +5,7 @@ project:
   title: Keegan Green
   toc:
     - file: index.md
+    - file: portable_self_hosted_development_with_claude.md
     - file: how-electricity-markets-work/index.md
     - file: how-electricity-markets-work/2_the_supply_and_demand_of_electricity.md
     - file: how-electricity-markets-work/3_real_time_and_day_ahead_electricity_markets.md
