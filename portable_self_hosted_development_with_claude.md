@@ -137,16 +137,22 @@ As mentioned above, Claude Code's built-in terminal and browser aren't available
 |---------------------------------------|---------------------------------------------|----------------------------------------------------------------------------------------------------------------|
 | Remote terminal                       | Terminal app or VS Code's built-in terminal | [Termux](https://play.google.com/store/apps/details?id=com.termux&hl=en-us) Android app                        |
 | Remote access to development web apps | Browser app or VS Code's built-in browser   | Browser app                                                                                                    |
-| Remote file explorer/editor           | VS Code's Explorer pane                     | [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files&hl=en-us) Android app |
-| Remote diff viewer                    | VS Code's Source Control pane               | VS Code Server in the browser                                                                                  |
+| Remote file explorer                  | VS Code's Explorer pane                     | [Material Files](https://play.google.com/store/apps/details?id=me.zhanghai.android.files&hl=en-us) Android app |
+| Remote diff viewer                    | VS Code's Source Control pane               | VS Code Server as a Chrome app                                                                                 |
 
 - **VS Code** [supports remote development](https://code.visualstudio.com/docs/remote/ssh) by allowing you to connect a local VS Code window to a remote machine (via SSH) and use it as if everything were local. In the background, VS Code installs and communicates with a VS Code Server instance on the remote machine.
 
 - The [**Termux**](https://play.google.com/store/apps/details?id=com.termux&hl=en-us) Android app is a full terminal emulator on your phone. It works better than you'd expect and can be used to SSH into your server if you need to run commands on it, particularly commands that require your password which Claude doesn't know.
 
-- The [**Material Files**](https://play.google.com/store/apps/details?id=me.zhanghai.android.files&hl=en-us) Android app supports remote file browsing and simple editing over SFTP.
+- The [**Material Files**](https://play.google.com/store/apps/details?id=me.zhanghai.android.files&hl=en-us) Android app supports remote file browsing and simple editing over SFTP. This is useful if you want to write prose without AI.
 
-- [**VS Code Server**](https://code.visualstudio.com/docs/remote/vscode-server) is a version of VS Code that is hosted by a server and accessed as a web app. You can host it on your server and access it in-browser on your phone. The UI is largely usable, but cramped and a bit buggy on a phone, so it is left mainly as an option for viewing diffs.
+- [**VS Code Server**](https://code.visualstudio.com/docs/remote/vscode-server) is a version of VS Code that is hosted by a server and accessed as a web app. You can host it on your server and access it in-browser on your phone. The UI is largely usable, but cramped and a bit buggy on a phone, so it is best only if you need a more complete IDE / code editing experience.
+
+  If you do use it:
+
+  - Open it in Chrome mobile, not Firefox, and install it as an app; Chrome makes it feel 90% like a native app.
+
+  - Enable settings/extensions sync to make the experience consistent between VS Code Server and your desktop VS Code.
 
 All of the mobile options become significantly better if you use [Samsung Dex](https://www.samsung.com/ca/apps/samsung-dex/) (or equivalent) and connect your phone to an external keyboard, display, and mouse. In such a setup, VS Code Server dominates again.
 
@@ -156,7 +162,41 @@ I wrote this entire article on my phone (in Material Files and VS Code Server on
 
 ### Setting up VS Code Server
 
-Configure VS Code server in `~/.config/code-server/config.yaml`:
+Microsoft's VS Code CLI can host VS Code Server as a web app using `code serve-web`.
+
+You can create another systemd service to automatically start it on boot:
+
+`~/.config/systemd/user/code-serve-web.service`:
+
+```
+[Unit]
+Description=VS Code serve-web
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/code serve-web --host 127.0.0.1 --port 8080 --without-connection-token --accept-server-license-terms
+Restart=always
+
+[Install]
+WantedBy=default.target
+```
+
+`--without-connection-token` skips VS Code's own access token, since the tailnet secures access. `--accept-server-license-terms` is required to accept the VS Code Server license.
+
+Register and start the service for the first time:
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now code-serve-web
+```
+
+The first start can take a minute or so to download the server.
+
+### Alternative: code-server
+
+You can alternatively use [code-server](https://github.com/coder/code-server) instead, with the following configuration. It's open-source, but doesn't have access to all VS Code extensions and doesn't have built-in settings/extensions sync.
+
+`~/.config/code-server/config.yaml`:
 
 ```yaml
 bind-addr: 127.0.0.1:8080
@@ -164,29 +204,7 @@ auth: none  # Or "password", but tailnet secures access.
 cert: false
 ```
 
-Create another systemd service to automatically start `code-server` on boot:
-
-`~/.config/systemd/user/code-server.service`:
-
-```
-[Unit]
-Description=code-server
-After=network-online.target
-
-[Service]
-ExecStart=%h/.local/bin/code-server
-Restart=always
-
-[Install]
-WantedBy=default.target
-```
-
-Register and start the service for the first time:
-
-```sh
-systemctl --user daemon-reload
-systemctl --user enable --now code-server
-```
+The systemd service would use `ExecStart=%h/.local/bin/code-server`.
 
 ### Tailscale for WAN access
 
