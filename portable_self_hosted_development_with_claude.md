@@ -234,7 +234,7 @@ For VS Code Server, pass `--bg` to `tailscale serve` to keep it running in the b
 
 ## Known limitations
 
-- If no manager session is running for more than ~4 hours (e.g., during a power outage), a new manager session with no prior history, is created. This is fine.
+- If no manager session is running for more than ~4 hours (e.g., during a power outage), a new manager session, with no prior history, is created. This is fine.
 - Rewinding a remote-control session from the app doesn't work. Rewinding it from the `claude` CLI session works, but the app keeps all messages and just appends messages sent post-rewind.
 
 ## Appendix
