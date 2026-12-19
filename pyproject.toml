@@ -8,4 +8,8 @@ dependencies = [
     "jupyter-book>=2,<3",
     "pyomo>=6.10.1",
     "pypsa>=1.0.7",
+    "typsa",
 ]
+
+[tool.uv.sources]
+typsa = { git = "https://github.com/keeganmjgreen/typsa.git" }
